@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: hsl(210 25% 98%);
+  --foreground: hsl(222 47% 11%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222 47% 11%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222 47% 11%);
+  --primary: hsl(192 91% 36%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(214 32% 94%);
+  --secondary-foreground: hsl(222 47% 14%);
+  --muted: hsl(214 30% 95%);
+  --muted-foreground: hsl(215 16% 45%);
+  --accent: hsl(214 32% 93%);
+  --accent-foreground: hsl(222 47% 11%);
+  --destructive: hsl(0 72% 51%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --border: hsl(214 25% 88%);
+  --input: hsl(214 25% 86%);
+  --ring: hsl(192 91% 36%);
+  --radius: 0.65rem;
+
+  --chart-1: hsl(192 91% 40%);
+  --chart-2: hsl(239 84% 62%);
+  --chart-3: hsl(160 84% 39%);
+  --chart-4: hsl(38 92% 50%);
+  --chart-5: hsl(346 77% 55%);
+}
+
+.dark {
+  --background: hsl(224 44% 6%);
+  --foreground: hsl(210 30% 96%);
+  --card: hsl(223 36% 9.5%);
+  --card-foreground: hsl(210 30% 96%);
+  --popover: hsl(223 38% 10%);
+  --popover-foreground: hsl(210 30% 96%);
+  --primary: hsl(189 94% 48%);
+  --primary-foreground: hsl(224 44% 6%);
+  --secondary: hsl(222 30% 15%);
+  --secondary-foreground: hsl(210 30% 95%);
+  --muted: hsl(223 28% 14%);
+  --muted-foreground: hsl(215 20% 62%);
+  --accent: hsl(222 30% 16%);
+  --accent-foreground: hsl(210 30% 96%);
+  --destructive: hsl(0 72% 56%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --border: hsl(222 25% 18%);
+  --input: hsl(222 25% 20%);
+  --ring: hsl(189 94% 48%);
+
+  --chart-1: hsl(189 94% 52%);
+  --chart-2: hsl(239 84% 70%);
+  --chart-3: hsl(160 84% 48%);
+  --chart-4: hsl(38 92% 56%);
+  --chart-5: hsl(346 84% 62%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family:
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+}

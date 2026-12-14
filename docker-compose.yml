@@ -1,0 +1,16 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: drnet-analytics-fe
+    restart: unless-stopped
+    environment:
+      # Points to the dr-net-be container on the shared external caddy network
+      API_UPSTREAM: ${API_UPSTREAM:-http://drnet-analytics-api:8000}
+    networks:
+      - caddy
+
+networks:
+  caddy:
+    external: true
