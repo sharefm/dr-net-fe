@@ -42,6 +42,15 @@ VITE_DEV_PROXY_TARGET=https://drnet.dnskube.com
 
 ### 1. Start the container
 
+Pull the prebuilt image from GitHub Container Registry (built automatically via [docker-publish.yml](.github/workflows/docker-publish.yml) on pushes to `main` and `v*.*.*` tags):
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Or build locally:
+
 ```bash
 docker compose up -d --build
 ```

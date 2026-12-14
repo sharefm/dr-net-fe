@@ -1,5 +1,5 @@
-# Stage 1: Build static assets
-FROM node:22-alpine AS builder
+# Stage 1: Build static assets natively on the host build platform
+FROM --platform=$BUILDPLATFORM node:22-alpine AS builder
 
 WORKDIR /app
 

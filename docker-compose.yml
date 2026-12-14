@@ -1,5 +1,6 @@
 services:
   web:
+    image: ghcr.io/sharefm/dr-net-fe:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
