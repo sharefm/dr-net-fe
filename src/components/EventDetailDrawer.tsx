@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Check, Clock, Copy, Filter, Smartphone, Terminal } from "lucide-react";
-import { formatDateTime, formatLanguageLabel } from "@/lib/format";
+import { Check, Clock, Copy, Filter, Network, Smartphone, Terminal } from "lucide-react";
+import { formatDateTime, formatLanguageLabel, getEventSourceIp } from "@/lib/format";
 import type { StoredEventOut } from "@/types/analytics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ interface EventDetailDrawerProps {
   onClose: () => void;
   onFilterInstallId: (installId: string) => void;
   onFilterEventName: (eventName: string) => void;
+  onFilterSourceIp: (sourceIp: string) => void;
 }
 
 function formatDeliveryDelay(clientTs: string, receivedAt: string): string {
@@ -30,8 +31,10 @@ export function EventDetailDrawer({
   onClose,
   onFilterInstallId,
   onFilterEventName,
+  onFilterSourceIp,
 }: EventDetailDrawerProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const sourceIp = event ? getEventSourceIp(event) : null;
 
   async function copyText(label: string, text: string) {
     try {
@@ -88,6 +91,19 @@ export function EventDetailDrawer({
                 <Filter className="h-3.5 w-3.5" />
                 Filter this Event
               </Button>
+              {sourceIp && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onFilterSourceIp(sourceIp);
+                    onClose();
+                  }}
+                >
+                  <Network className="h-3.5 w-3.5" />
+                  Filter this IP
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 size="sm"
@@ -112,6 +128,12 @@ export function EventDetailDrawer({
                   { label: "Event ID", value: event.event_id, mono: true, copy: true },
                   { label: "Install ID", value: event.install_id, mono: true, copy: true },
                   { label: "Session ID", value: event.session_id, mono: true, copy: true },
+                  {
+                    label: "Source IP",
+                    value: sourceIp ?? "—",
+                    mono: true,
+                    copy: Boolean(sourceIp),
+                  },
                   { label: "Screen", value: event.screen, mono: true },
                   { label: "App Version", value: event.app_version, mono: true },
                   {

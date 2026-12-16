@@ -123,6 +123,9 @@ export function fetchRecentEvents(
   if (params.install_id?.trim()) {
     qs.set("install_id", params.install_id.trim());
   }
+  if (params.source_ip?.trim()) {
+    qs.set("source_ip", params.source_ip.trim());
+  }
   const query = qs.toString();
   const path = query ? `/v1/stats/events?${query}` : "/v1/stats/events";
 

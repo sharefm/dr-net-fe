@@ -1,5 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { ArrowUpRight, Cpu, Globe, Package, Zap } from "lucide-react";
+import { ArrowUpRight, Cpu, Globe, Network, Package, Zap } from "lucide-react";
 import { formatLanguageLabel, formatNumber, formatPercent } from "@/lib/format";
 import type { CountItem, OverviewStatsResponse } from "@/types/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -113,11 +113,18 @@ interface BreakdownGridProps {
   overview?: OverviewStatsResponse;
   isLoading: boolean;
   onSelectEventName: (eventName: string) => void;
+  onSelectSourceIp?: (sourceIp: string) => void;
 }
 
-export function BreakdownGrid({ overview, isLoading, onSelectEventName }: BreakdownGridProps) {
+export function BreakdownGrid({
+  overview,
+  isLoading,
+  onSelectEventName,
+  onSelectSourceIp,
+}: BreakdownGridProps) {
   const languages = overview?.languages ?? [];
   const totalLang = languages.reduce((sum, l) => sum + l.count, 0);
+  const sourceIps = overview?.source_ips ?? overview?.client_ips ?? [];
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -230,6 +237,19 @@ export function BreakdownGrid({ overview, isLoading, onSelectEventName }: Breakd
         isLoading={isLoading}
         formatKey={(key) => (/^\d/.test(key) ? `Android ${key}` : key)}
       />
+
+      {/* Top Source IPs (shown when returned by /v1/stats/overview) */}
+      {sourceIps.length > 0 && (
+        <BreakdownListCard
+          title="Top Source IPs"
+          description="Click any IP to inspect its events in the Explorer"
+          icon={<Network className="h-4 w-4 text-cyan-500 dark:text-cyan-400" />}
+          items={sourceIps}
+          barColorClass="bg-sky-500/80"
+          isLoading={isLoading}
+          onSelectKey={onSelectSourceIp}
+        />
+      )}
     </div>
   );
 }

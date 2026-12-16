@@ -27,6 +27,8 @@ export interface OverviewStatsResponse {
   app_versions: CountItem[];
   os_versions: CountItem[];
   auto_test_issues: CountItem[];
+  source_ips?: CountItem[];
+  client_ips?: CountItem[];
   speedtest: SpeedtestSummary;
 }
 
@@ -52,6 +54,11 @@ export interface StoredEventOut {
   platform: string;
   os_version: string;
   language: string;
+  source_ip?: string | null;
+  client_ip?: string | null;
+  ip_address?: string | null;
+  remote_ip?: string | null;
+  ip?: string | null;
   properties: Record<string, unknown>;
   client_ts: string;
   received_at: string;
@@ -63,4 +70,5 @@ export interface EventsQueryParams {
   limit?: number;
   event_name?: string;
   install_id?: string;
+  source_ip?: string;
 }

@@ -72,6 +72,7 @@ export function useRecentEventsQuery(
       params.limit ?? 50,
       params.event_name ?? "",
       params.install_id ?? "",
+      params.source_ip ?? "",
     ],
     queryFn: ({ signal }) => fetchRecentEvents(creds, params, signal),
     placeholderData: keepPreviousData,

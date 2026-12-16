@@ -11,6 +11,7 @@ import {
   ArrowUpDown,
   Download,
   Filter,
+  Network,
   Search,
   Smartphone,
   X,
@@ -19,6 +20,7 @@ import {
   exportEventsToCsv,
   formatDateTime,
   formatRelativeTime,
+  getEventSourceIp,
   triggerFileDownload,
   truncateUuid,
 } from "@/lib/format";
@@ -46,6 +48,8 @@ interface EventsExplorerProps {
   onEventNameFilterChange: (value: string) => void;
   installIdFilter: string;
   onInstallIdFilterChange: (value: string) => void;
+  sourceIpFilter: string;
+  onSourceIpFilterChange: (value: string) => void;
   limit: number;
   onLimitChange: (limit: number) => void;
 }
@@ -74,6 +78,8 @@ export function EventsExplorer({
   onEventNameFilterChange,
   installIdFilter,
   onInstallIdFilterChange,
+  sourceIpFilter,
+  onSourceIpFilterChange,
   limit,
   onLimitChange,
 }: EventsExplorerProps) {
@@ -94,8 +100,14 @@ export function EventsExplorer({
 
   const filteredEvents = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    if (!q) return events;
+    const ipQuery = sourceIpFilter.trim().toLowerCase();
+
     return events.filter((ev) => {
+      const sourceIp = getEventSourceIp(ev);
+      if (ipQuery && !(sourceIp ?? "").toLowerCase().includes(ipQuery)) {
+        return false;
+      }
+      if (!q) return true;
       const hay = [
         ev.event_name,
         ev.screen,
@@ -104,13 +116,23 @@ export function EventsExplorer({
         ev.language,
         ev.install_id,
         ev.session_id,
+        sourceIp ?? "",
         JSON.stringify(ev.properties ?? {}),
       ]
         .join(" ")
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [events, searchText]);
+  }, [events, searchText, sourceIpFilter]);
+
+  const uniqueSourceIpCount = useMemo(() => {
+    const ips = new Set<string>();
+    for (const ev of filteredEvents) {
+      const ip = getEventSourceIp(ev);
+      if (ip) ips.add(ip);
+    }
+    return ips.size;
+  }, [filteredEvents]);
 
   const columns = useMemo<ColumnDef<StoredEventOut>[]>(
     () => [
@@ -173,6 +195,40 @@ export function EventsExplorer({
         ),
       },
       {
+        id: "source_ip",
+        accessorFn: (row) => getEventSourceIp(row) ?? "",
+        header: ({ column }) => (
+          <button
+            type="button"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            className="flex items-center gap-1 hover:text-foreground cursor-pointer"
+          >
+            Source IP
+            <ArrowUpDown className="h-3 w-3" />
+          </button>
+        ),
+        cell: ({ row }) => {
+          const ip = getEventSourceIp(row.original);
+          if (!ip) {
+            return <span className="text-xs text-muted-foreground">—</span>;
+          }
+          return (
+            <button
+              type="button"
+              title={`Filter by source IP ${ip}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSourceIpFilterChange(ip);
+              }}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border/70 bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-foreground transition hover:border-primary/50 hover:text-primary cursor-pointer"
+            >
+              <Network className="h-3 w-3 text-cyan-500 dark:text-cyan-400" />
+              {ip}
+            </button>
+          );
+        },
+      },
+      {
         id: "client",
         header: "Client",
         cell: ({ row }) => (
@@ -213,7 +269,7 @@ export function EventsExplorer({
         },
       },
     ],
-    [onInstallIdFilterChange],
+    [onInstallIdFilterChange, onSourceIpFilterChange],
   );
 
   const table = useReactTable({
@@ -225,7 +281,9 @@ export function EventsExplorer({
     getSortedRowModel: getSortedRowModel(),
   });
 
-  const hasActiveFilters = Boolean(eventNameFilter || installIdFilter || searchText);
+  const hasActiveFilters = Boolean(
+    eventNameFilter || installIdFilter || sourceIpFilter || searchText,
+  );
 
   function handleExportCsv() {
     const csv = exportEventsToCsv(filteredEvents);
@@ -283,7 +341,7 @@ export function EventsExplorer({
           {/* Filter controls */}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
             {/* Event Name (server-side) */}
-            <div className="lg:col-span-3">
+            <div className="lg:col-span-2">
               <Select
                 value={eventNameFilter || "__all__"}
                 onValueChange={(v) => onEventNameFilterChange(v === "__all__" ? "" : v)}
@@ -303,12 +361,12 @@ export function EventsExplorer({
             </div>
 
             {/* Install ID (server-side) */}
-            <div className="relative lg:col-span-4">
+            <div className="relative lg:col-span-3">
               <Smartphone className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={installIdFilter}
                 onChange={(e) => onInstallIdFilterChange(e.target.value)}
-                placeholder="Filter by exact install_id UUID…"
+                placeholder="Filter by install_id UUID…"
                 className="pl-8 pr-8 font-mono text-xs"
               />
               {installIdFilter && (
@@ -323,13 +381,34 @@ export function EventsExplorer({
               )}
             </div>
 
+            {/* Source IP filter */}
+            <div className="relative lg:col-span-2">
+              <Network className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={sourceIpFilter}
+                onChange={(e) => onSourceIpFilterChange(e.target.value)}
+                placeholder="Filter by source IP…"
+                className="pl-8 pr-8 font-mono text-xs"
+              />
+              {sourceIpFilter && (
+                <button
+                  type="button"
+                  onClick={() => onSourceIpFilterChange("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Clear source IP filter"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
             {/* Quick Search (client-side) */}
             <div className="relative lg:col-span-3">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search properties, screen…"
+                placeholder="Search properties, screen, IP…"
                 className="pl-8 text-xs"
               />
             </div>
@@ -355,6 +434,13 @@ export function EventsExplorer({
               <span className="tabular-nums">
                 Showing <strong className="text-foreground">{filteredEvents.length}</strong> of{" "}
                 <strong className="text-foreground">{events.length}</strong> fetched events
+                {uniqueSourceIpCount > 0 && (
+                  <>
+                    {" "}
+                    · <strong className="text-foreground">{uniqueSourceIpCount}</strong> unique{" "}
+                    {uniqueSourceIpCount === 1 ? "IP" : "IPs"}
+                  </>
+                )}
                 {isFetching && " · updating…"}
               </span>
               {hasActiveFilters && (
@@ -363,6 +449,7 @@ export function EventsExplorer({
                   onClick={() => {
                     onEventNameFilterChange("");
                     onInstallIdFilterChange("");
+                    onSourceIpFilterChange("");
                     setSearchText("");
                   }}
                   className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-primary hover:underline cursor-pointer"
@@ -430,6 +517,7 @@ export function EventsExplorer({
         onClose={() => setSelectedEvent(null)}
         onFilterInstallId={(id) => onInstallIdFilterChange(id)}
         onFilterEventName={(name) => onEventNameFilterChange(name)}
+        onFilterSourceIp={(ip) => onSourceIpFilterChange(ip)}
       />
     </>
   );

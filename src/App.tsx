@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, BarChart3, ListFilter } from "lucide-react";
 import { ApiError } from "@/lib/api";
+import { isCompleteIpAddress } from "@/lib/format";
 import {
   clearStoredAuth,
   loadStoredAuth,
@@ -85,12 +86,15 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
   // Events Explorer filters
   const [eventNameFilter, setEventNameFilter] = useState("");
   const [installIdFilter, setInstallIdFilter] = useState("");
+  const [sourceIpFilter, setSourceIpFilter] = useState("");
   const [eventsLimit, setEventsLimit] = useState(50);
 
   const creds = useMemo(
     () => ({ adminKey: auth.adminKey, baseUrl: auth.baseUrl }),
     [auth.adminKey, auth.baseUrl],
   );
+
+  const serverSourceIp = isCompleteIpAddress(sourceIpFilter) ? sourceIpFilter.trim() : undefined;
 
   const healthQuery = useHealthQuery(auth.baseUrl, refreshMs || 60_000);
   const overviewQuery = useOverviewQuery(creds, days, refreshMs);
@@ -101,6 +105,7 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
       limit: eventsLimit,
       event_name: eventNameFilter || undefined,
       install_id: installIdFilter || undefined,
+      source_ip: serverSourceIp,
     },
     refreshMs,
   );
@@ -137,6 +142,11 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
 
   function handleJumpToEvent(eventName: string) {
     setEventNameFilter(eventName);
+    setActiveTab("events");
+  }
+
+  function handleJumpToSourceIp(sourceIp: string) {
+    setSourceIpFilter(sourceIp);
     setActiveTab("events");
   }
 
@@ -190,7 +200,7 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
               <TabsTrigger value="events">
                 <ListFilter className="h-3.5 w-3.5" />
                 Events Explorer
-                {(eventNameFilter || installIdFilter) && (
+                {(eventNameFilter || installIdFilter || sourceIpFilter) && (
                   <span className="ml-1 h-1.5 w-1.5 rounded-full bg-primary" />
                 )}
               </TabsTrigger>
@@ -227,6 +237,7 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
               overview={overviewQuery.data}
               isLoading={overviewQuery.isLoading}
               onSelectEventName={handleJumpToEvent}
+              onSelectSourceIp={handleJumpToSourceIp}
             />
           </TabsContent>
 
@@ -240,6 +251,8 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
               onEventNameFilterChange={setEventNameFilter}
               installIdFilter={installIdFilter}
               onInstallIdFilterChange={setInstallIdFilter}
+              sourceIpFilter={sourceIpFilter}
+              onSourceIpFilterChange={setSourceIpFilter}
               limit={eventsLimit}
               onLimitChange={setEventsLimit}
             />

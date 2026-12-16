@@ -73,6 +73,34 @@ export function truncateUuid(uuid: string): string {
   return `${uuid.slice(0, 8)}…${uuid.slice(-4)}`;
 }
 
+export function getEventSourceIp(event: StoredEventOut): string | null {
+  const candidates = [
+    event.source_ip,
+    event.client_ip,
+    event.ip_address,
+    event.remote_ip,
+    event.ip,
+  ];
+  for (const val of candidates) {
+    if (typeof val === "string" && val.trim()) {
+      return val.trim();
+    }
+  }
+  return null;
+}
+
+const IPV4_REGEX = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+const IPV6_REGEX = /^[0-9a-fA-F:]+:[0-9a-fA-F:]+$/;
+
+export function isCompleteIpAddress(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (IPV4_REGEX.test(trimmed)) {
+    return trimmed.split(".").every((octet) => Number(octet) <= 255);
+  }
+  return trimmed.includes(":") && IPV6_REGEX.test(trimmed);
+}
+
 const LANGUAGE_LABELS: Record<string, string> = {
   en: "English",
   ar: "Arabic",
@@ -145,6 +173,7 @@ export function exportEventsToCsv(events: StoredEventOut[]): string {
     "client_ts",
     "event_name",
     "screen",
+    "source_ip",
     "install_id",
     "session_id",
     "event_id",
@@ -169,6 +198,7 @@ export function exportEventsToCsv(events: StoredEventOut[]): string {
       ev.client_ts,
       ev.event_name,
       ev.screen,
+      getEventSourceIp(ev) ?? "",
       ev.install_id,
       ev.session_id,
       ev.event_id,
