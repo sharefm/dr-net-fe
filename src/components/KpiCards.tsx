@@ -3,25 +3,33 @@ import {
   ArrowDown,
   ArrowUp,
   Gauge,
+  HeartPulse,
   Layers,
   Smartphone,
 } from "lucide-react";
 import { formatCompact, formatDecimal, formatNumber } from "@/lib/format";
-import type { OverviewStatsResponse } from "@/types/analytics";
+import type { HeartbeatSummaryResponse, OverviewStatsResponse } from "@/types/analytics";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface KpiCardsProps {
   overview?: OverviewStatsResponse;
+  heartbeatSummary?: HeartbeatSummaryResponse;
   isLoading: boolean;
+  onOpenHeartbeats?: () => void;
 }
 
-export function KpiCards({ overview, isLoading }: KpiCardsProps) {
+export function KpiCards({
+  overview,
+  heartbeatSummary,
+  isLoading,
+  onOpenHeartbeats,
+}: KpiCardsProps) {
   if (isLoading && !overview) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, idx) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, idx) => (
           <Card key={idx}>
             <CardContent className="p-5">
               <Skeleton className="h-4 w-28" />
@@ -43,9 +51,12 @@ export function KpiCards({ overview, isLoading }: KpiCardsProps) {
   const eventsPerDay = days > 0 ? totalEvents / days : 0;
   const eventsPerInstall = uniqueInstalls > 0 ? totalEvents / uniqueInstalls : 0;
   const sessionsPerInstall = uniqueInstalls > 0 ? uniqueSessions / uniqueInstalls : 0;
+  const active24h = heartbeatSummary?.active_last_24h ?? 0;
+  const heartbeatInstalls = heartbeatSummary?.unique_installs ?? 0;
+  const totalHeartbeats = heartbeatSummary?.total_heartbeats ?? 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {/* Total Events */}
       <Card className="relative overflow-hidden">
         <CardContent className="p-5">
@@ -96,6 +107,33 @@ export function KpiCards({ overview, isLoading }: KpiCardsProps) {
           </div>
           <p className="mt-2 text-xs text-muted-foreground tabular-nums">
             {formatDecimal(sessionsPerInstall, 2)} sessions / install
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Active Devices (24h Heartbeats) */}
+      <Card
+        onClick={onOpenHeartbeats}
+        className={
+          onOpenHeartbeats
+            ? "relative overflow-hidden transition-colors hover:border-primary/50 cursor-pointer"
+            : "relative overflow-hidden"
+        }
+      >
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Active Devices (24h)</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/10 text-rose-500 dark:text-rose-400">
+              <HeartPulse className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2 text-3xl font-bold tracking-tight tabular-nums">
+            {heartbeatSummary ? formatNumber(active24h) : "—"}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+            {heartbeatSummary
+              ? `${formatNumber(heartbeatInstalls)} installs · ${formatCompact(totalHeartbeats)} beats`
+              : "Awaiting /v1/heartbeat data"}
           </p>
         </CardContent>
       </Card>

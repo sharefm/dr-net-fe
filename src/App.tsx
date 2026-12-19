@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, BarChart3, ListFilter } from "lucide-react";
+import { AlertCircle, BarChart3, HeartPulse, ListFilter } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { isCompleteIpAddress } from "@/lib/format";
 import {
@@ -16,8 +16,10 @@ import type { DaysRange } from "@/types/analytics";
 import {
   useDailyStatsQuery,
   useHealthQuery,
+  useHeartbeatSummaryQuery,
   useOverviewQuery,
   useRecentEventsQuery,
+  useRecentHeartbeatsQuery,
 } from "@/hooks/useAnalyticsQueries";
 import { AdminKeyGate } from "@/components/AdminKeyGate";
 import { BreakdownGrid } from "@/components/BreakdownGrid";
@@ -25,6 +27,7 @@ import { DailyActivityChart } from "@/components/DailyActivityChart";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { DiagnosticsRow } from "@/components/DiagnosticsRow";
 import { EventsExplorer } from "@/components/EventsExplorer";
+import { HeartbeatsView } from "@/components/HeartbeatsView";
 import { KpiCards } from "@/components/KpiCards";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -79,7 +82,7 @@ interface DashboardViewProps {
 function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProps) {
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<"overview" | "events">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "heartbeats" | "events">("overview");
   const [days, setDays] = useState<DaysRange>(30);
   const [refreshMs, setRefreshMs] = useState<number | false>(60_000);
 
@@ -89,12 +92,20 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
   const [sourceIpFilter, setSourceIpFilter] = useState("");
   const [eventsLimit, setEventsLimit] = useState(50);
 
+  // Heartbeats Explorer filters
+  const [hbInstallIdFilter, setHbInstallIdFilter] = useState("");
+  const [hbSourceIpFilter, setHbSourceIpFilter] = useState("");
+  const [hbLimit, setHbLimit] = useState(50);
+
   const creds = useMemo(
     () => ({ adminKey: auth.adminKey, baseUrl: auth.baseUrl }),
     [auth.adminKey, auth.baseUrl],
   );
 
   const serverSourceIp = isCompleteIpAddress(sourceIpFilter) ? sourceIpFilter.trim() : undefined;
+  const serverHbSourceIp = isCompleteIpAddress(hbSourceIpFilter)
+    ? hbSourceIpFilter.trim()
+    : undefined;
 
   const healthQuery = useHealthQuery(auth.baseUrl, refreshMs || 60_000);
   const overviewQuery = useOverviewQuery(creds, days, refreshMs);
@@ -109,30 +120,71 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
     },
     refreshMs,
   );
+  const heartbeatSummaryQuery = useHeartbeatSummaryQuery(creds, days, refreshMs);
+  const heartbeatsQuery = useRecentHeartbeatsQuery(
+    creds,
+    {
+      limit: hbLimit,
+      install_id: hbInstallIdFilter || undefined,
+      source_ip: serverHbSourceIp,
+    },
+    refreshMs,
+  );
 
   // If any protected endpoint returns 401, bounce back to Admin Key gate cleanly.
   useEffect(() => {
-    const errors = [overviewQuery.error, dailyQuery.error, eventsQuery.error];
+    const errors = [
+      overviewQuery.error,
+      dailyQuery.error,
+      eventsQuery.error,
+      heartbeatSummaryQuery.error,
+      heartbeatsQuery.error,
+    ];
     const unauthorized = errors.find((e) => e instanceof ApiError && e.status === 401);
     if (unauthorized) {
       queryClient.clear();
       onLock("Your X-Admin-Key was rejected (401). Please unlock again.");
     }
-  }, [overviewQuery.error, dailyQuery.error, eventsQuery.error, onLock, queryClient]);
+  }, [
+    overviewQuery.error,
+    dailyQuery.error,
+    eventsQuery.error,
+    heartbeatSummaryQuery.error,
+    heartbeatsQuery.error,
+    onLock,
+    queryClient,
+  ]);
+
+  const heartbeatsUnsupported =
+    (heartbeatSummaryQuery.error instanceof ApiError &&
+      heartbeatSummaryQuery.error.status === 404) ||
+    (heartbeatsQuery.error instanceof ApiError && heartbeatsQuery.error.status === 404);
 
   const isFetching =
-    overviewQuery.isFetching || dailyQuery.isFetching || eventsQuery.isFetching;
+    overviewQuery.isFetching ||
+    dailyQuery.isFetching ||
+    eventsQuery.isFetching ||
+    heartbeatSummaryQuery.isFetching ||
+    heartbeatsQuery.isFetching;
 
   const lastUpdatedAt = Math.max(
     overviewQuery.dataUpdatedAt || 0,
     dailyQuery.dataUpdatedAt || 0,
     eventsQuery.dataUpdatedAt || 0,
+    heartbeatSummaryQuery.dataUpdatedAt || 0,
+    heartbeatsQuery.dataUpdatedAt || 0,
   );
 
   const primaryError =
     (overviewQuery.error instanceof ApiError && overviewQuery.error.detail) ||
     (dailyQuery.error instanceof ApiError && dailyQuery.error.detail) ||
     (eventsQuery.error instanceof ApiError && eventsQuery.error.detail) ||
+    (!heartbeatsUnsupported &&
+      heartbeatSummaryQuery.error instanceof ApiError &&
+      heartbeatSummaryQuery.error.detail) ||
+    (!heartbeatsUnsupported &&
+      heartbeatsQuery.error instanceof ApiError &&
+      heartbeatsQuery.error.detail) ||
     null;
 
   const knownEventNames = useMemo(
@@ -189,13 +241,22 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
 
         <Tabs
           value={activeTab}
-          onValueChange={(v) => setActiveTab(v as "overview" | "events")}
+          onValueChange={(v) => setActiveTab(v as "overview" | "heartbeats" | "events")}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <TabsList>
               <TabsTrigger value="overview">
                 <BarChart3 className="h-3.5 w-3.5" />
                 Overview &amp; Diagnostics
+              </TabsTrigger>
+              <TabsTrigger value="heartbeats">
+                <HeartPulse className="h-3.5 w-3.5" />
+                Heartbeats
+                {heartbeatSummaryQuery.data && heartbeatSummaryQuery.data.active_last_24h > 0 && (
+                  <span className="ml-1 rounded-full bg-rose-500/15 px-1.5 py-0.2 text-[10px] font-semibold text-rose-500 dark:text-rose-400 tabular-nums">
+                    {heartbeatSummaryQuery.data.active_last_24h}
+                  </span>
+                )}
               </TabsTrigger>
               <TabsTrigger value="events">
                 <ListFilter className="h-3.5 w-3.5" />
@@ -218,7 +279,12 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
           </div>
 
           <TabsContent value="overview" className="space-y-5">
-            <KpiCards overview={overviewQuery.data} isLoading={overviewQuery.isLoading} />
+            <KpiCards
+              overview={overviewQuery.data}
+              heartbeatSummary={heartbeatSummaryQuery.data}
+              isLoading={overviewQuery.isLoading}
+              onOpenHeartbeats={() => setActiveTab("heartbeats")}
+            />
 
             <DailyActivityChart
               series={dailyQuery.data?.series ?? []}
@@ -238,6 +304,24 @@ function DashboardView({ auth, theme, onToggleTheme, onLock }: DashboardViewProp
               isLoading={overviewQuery.isLoading}
               onSelectEventName={handleJumpToEvent}
               onSelectSourceIp={handleJumpToSourceIp}
+            />
+          </TabsContent>
+
+          <TabsContent value="heartbeats">
+            <HeartbeatsView
+              summary={heartbeatSummaryQuery.data}
+              heartbeats={heartbeatsQuery.data ?? []}
+              days={days}
+              isSummaryLoading={heartbeatSummaryQuery.isLoading}
+              isListLoading={heartbeatsQuery.isLoading}
+              isFetching={heartbeatSummaryQuery.isFetching || heartbeatsQuery.isFetching}
+              unsupportedBackend={heartbeatsUnsupported}
+              installIdFilter={hbInstallIdFilter}
+              onInstallIdFilterChange={setHbInstallIdFilter}
+              sourceIpFilter={hbSourceIpFilter}
+              onSourceIpFilterChange={setHbSourceIpFilter}
+              limit={hbLimit}
+              onLimitChange={setHbLimit}
             />
           </TabsContent>
 

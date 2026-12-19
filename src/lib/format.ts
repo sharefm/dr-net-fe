@@ -1,4 +1,4 @@
-import type { DailyStatsPoint, StoredEventOut } from "@/types/analytics";
+import type { DailyStatsPoint, StoredEventOut, StoredHeartbeatOut } from "@/types/analytics";
 
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-US").format(value);
@@ -207,6 +207,48 @@ export function exportEventsToCsv(events: StoredEventOut[]): string {
       ev.os_version,
       ev.language,
       JSON.stringify(ev.properties),
+    ]
+      .map(escapeCell)
+      .join(","),
+  );
+
+  return [headers.join(","), ...rows].join("\n");
+}
+
+export function exportHeartbeatsToCsv(heartbeats: StoredHeartbeatOut[]): string {
+  const headers = [
+    "received_at",
+    "client_ts",
+    "heartbeat_id",
+    "install_id",
+    "connection_type",
+    "source_ip",
+    "app_version",
+    "platform",
+    "os_version",
+    "language",
+  ];
+
+  const escapeCell = (val: unknown): string => {
+    const str = typeof val === "string" ? val : JSON.stringify(val ?? "");
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows = heartbeats.map((hb) =>
+    [
+      hb.received_at,
+      hb.client_ts,
+      hb.heartbeat_id,
+      hb.install_id,
+      hb.connection_type,
+      hb.source_ip ?? "",
+      hb.app_version,
+      hb.platform,
+      hb.os_version,
+      hb.language,
     ]
       .map(escapeCell)
       .join(","),

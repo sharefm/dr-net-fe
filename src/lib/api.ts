@@ -2,8 +2,11 @@ import type {
   DailyStatsResponse,
   EventsQueryParams,
   HealthResponse,
+  HeartbeatsQueryParams,
+  HeartbeatSummaryResponse,
   OverviewStatsResponse,
   StoredEventOut,
+  StoredHeartbeatOut,
 } from "@/types/analytics";
 
 export class ApiError extends Error {
@@ -130,6 +133,46 @@ export function fetchRecentEvents(
   const path = query ? `/v1/stats/events?${query}` : "/v1/stats/events";
 
   return requestJson<StoredEventOut[]>(path, {
+    baseUrl: creds.baseUrl,
+    adminKey: creds.adminKey,
+    signal,
+  });
+}
+
+export function fetchHeartbeatSummary(
+  creds: ApiCredentials,
+  days: number,
+  signal?: AbortSignal,
+): Promise<HeartbeatSummaryResponse> {
+  return requestJson<HeartbeatSummaryResponse>(
+    `/v1/stats/heartbeats/summary?days=${encodeURIComponent(days)}`,
+    {
+      baseUrl: creds.baseUrl,
+      adminKey: creds.adminKey,
+      signal,
+    },
+  );
+}
+
+export function fetchRecentHeartbeats(
+  creds: ApiCredentials,
+  params: HeartbeatsQueryParams = {},
+  signal?: AbortSignal,
+): Promise<StoredHeartbeatOut[]> {
+  const qs = new URLSearchParams();
+  if (params.limit) {
+    qs.set("limit", String(params.limit));
+  }
+  if (params.install_id?.trim()) {
+    qs.set("install_id", params.install_id.trim());
+  }
+  if (params.source_ip?.trim()) {
+    qs.set("source_ip", params.source_ip.trim());
+  }
+  const query = qs.toString();
+  const path = query ? `/v1/stats/heartbeats?${query}` : "/v1/stats/heartbeats";
+
+  return requestJson<StoredHeartbeatOut[]>(path, {
     baseUrl: creds.baseUrl,
     adminKey: creds.adminKey,
     signal,

@@ -72,3 +72,33 @@ export interface EventsQueryParams {
   install_id?: string;
   source_ip?: string;
 }
+
+export interface StoredHeartbeatOut {
+  heartbeat_id: string;
+  install_id: string;
+  app_version: string;
+  platform: string;
+  os_version: string;
+  language: string;
+  connection_type: string;
+  source_ip?: string | null;
+  client_ts: string;
+  received_at: string;
+}
+
+export interface HeartbeatSummaryResponse {
+  days: number;
+  total_heartbeats: number;
+  unique_installs: number;
+  active_last_24h: number;
+  connection_types: CountItem[];
+  app_versions: CountItem[];
+  os_versions: CountItem[];
+  languages: CountItem[];
+}
+
+export interface HeartbeatsQueryParams {
+  limit?: number;
+  install_id?: string;
+  source_ip?: string;
+}
